@@ -39,9 +39,20 @@ async function startRecording() {
         video.srcObject = null;
         const completeBlob = new Blob(chunks, { type: 'video/webm' });
         video.src = URL.createObjectURL(completeBlob);
+        video.addEventListener('loadedmetadata', fixWebmDuration, { once: true });
     };
 
     recorder.start();
+}
+
+// MediaRecorder WebM has no duration in its header (duration === Infinity), which disables seeking.
+// Seeking past the end forces the browser to scan the file and compute the real duration.
+function fixWebmDuration() {
+    if (video.duration !== Infinity) return;
+    video.currentTime = Number.MAX_SAFE_INTEGER;
+    video.addEventListener('timeupdate', () => {
+        video.currentTime = 0;
+    }, { once: true });
 }
 
 start.addEventListener("click", () => {
